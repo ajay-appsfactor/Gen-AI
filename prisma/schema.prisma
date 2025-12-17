@@ -1,0 +1,99 @@
+generator client {
+    provider = "prisma-client"
+    output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+model User {
+    id            String    @id @default(cuid())
+    name          String?
+    email         String?   @unique
+    password      String?
+    emailVerified DateTime?
+    image         String?
+
+    credits   Int      @default(5000)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    accounts   Account[]
+    sessions   Session[]
+    chats      Chat[]
+    tokenUsage TokenUsage[]
+
+    @@map("users")
+}
+
+model Account {
+    id                String  @id @default(cuid())
+    userId            String
+    type              String
+    provider          String
+    providerAccountId String
+    refresh_token     String? @db.Text
+    access_token      String? @db.Text
+    expires_at        Int?
+    token_type        String?
+    scope             String?
+    id_token          String? @db.Text
+    session_state     String?
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@unique([provider, providerAccountId])
+    @@map("accounts")
+}
+
+model Session {
+    id           String   @id @default(cuid())
+    sessionToken String   @unique
+    userId       String
+    expires      DateTime
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@map("sessions")
+}
+
+model Chat {
+    id     String @id @default(cuid())
+    userId String
+    user   User   @relation(fields: [userId], references: [id])
+
+    title     String?
+    createdAt DateTime  @default(now())
+    updatedAt DateTime?
+
+    message    Message[]
+    tokenUsage TokenUsage[]
+
+    @@map("chats")
+}
+
+model Message {
+    id        String   @id @default(cuid())
+    chatId    String
+    role      String
+    content   String   @db.Text
+    createdAt DateTime @default(now())
+
+    chat Chat @relation(fields: [chatId], references: [id])
+
+    @@map("messages")
+}
+
+model TokenUsage {
+    id        String   @id @default(cuid())
+    userId    String
+    chatId    String
+    token     Int      @default(0)
+    createdAt DateTime @default(now())
+
+    user User @relation(fields: [userId], references: [id])
+    chat Chat @relation(fields: [chatId], references: [id])
+
+    @@map("token_usages")
+}
